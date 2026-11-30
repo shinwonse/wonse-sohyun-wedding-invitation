@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { CalendarDays, CircleCheck, Heart, MapPin, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { invitation } from "@/config/invitation";
+import { brideName, groomName } from "@/lib/invitation";
 import { useWeddingPhase } from "@/lib/use-now";
 import { describeWeddingDate } from "@/lib/wedding-date";
 
@@ -72,7 +73,7 @@ function Choices({
 }
 
 /** Mounted fresh each time the modal opens, so a half-filled answer never lingers. */
-function RsvpForm({ onSent, onSnooze }: { onSent: () => void; onSnooze?: () => void }) {
+function RsvpForm({ onSent }: { onSent: () => void }) {
   const [attending, setAttending] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -102,28 +103,16 @@ function RsvpForm({ onSent, onSnooze }: { onSent: () => void; onSnooze?: () => v
     <SheetForm
       onSubmit={submit}
       submit={
-        <>
-          <TemplateButton tone="dark" type="submit" disabled={pending}>
-            {pending ? "전달 중…" : "전달하기"}
-          </TemplateButton>
-          {onSnooze ? (
-            <button type="button" onClick={onSnooze} className="mt-3 w-full text-[13px] text-ink-muted underline-offset-2 hover:underline">
-              오늘 하루 보지 않기
-            </button>
-          ) : null}
-        </>
+        <TemplateButton tone="dark" type="submit" disabled={pending}>
+          {pending ? "전달 중…" : "전달하기"}
+        </TemplateButton>
       }
     >
-      {/* scrolls with the fields, so the keyboard leaves them as much room as it can */}
-      <DialogDescription className="pt-4 pb-1 text-center text-[14px] leading-[23px] text-ink-soft">
-        축하의 마음으로 함께해 주실 모든 분을
+      {/* the why is on the section or the intro card the guest came from; this scrolls with the fields */}
+      <DialogDescription className="pt-4 pb-1 text-center text-[13px] leading-[21px] text-ink-muted">
+        {date.fullKo}
         <br />
-        귀하게 모실 수 있도록 참석 여부를 알려주세요.
-        <span className="mt-3 block text-[13px] leading-[21px] text-ink-muted">
-          {date.fullKo}
-          <br />
-          {invitation.location.venue} {invitation.location.hall}
-        </span>
+        {invitation.location.venue} {invitation.location.hall}
       </DialogDescription>
       <Choices legend="어느 분의 하객이신가요?" name="side" options={["신랑측", "신부측"]} required />
       <Choices legend="참석 여부" name="attending" options={["참석", "불참"]} required onChange={setAttending} />
@@ -170,34 +159,42 @@ function RsvpForm({ onSent, onSnooze }: { onSent: () => void; onSnooze?: () => v
   );
 }
 
+/** Focus the dialog itself, not its close button: a popup that just appeared shouldn't light up a focus ring. */
+function focusDialog(e: Event) {
+  e.preventDefault();
+  (e.currentTarget as HTMLElement).focus();
+}
+
+const introClass =
+  "flex max-w-[calc(100%-3rem)] flex-col gap-0 rounded-[16px] bg-paper px-6 pt-10 pb-5 font-myeongjo tracking-[-0.04em] text-ink shadow-[0_20px_60px_rgb(0_0_0/0.25)] ring-0 duration-200 sm:max-w-[360px]";
+
 /**
- * 참석 의사 전달: a section with a button, plus the same full-screen form popping up once the guest has
- * scrolled halfway down themselves. It pops up at most once a visit (not at all if they already opened it),
- * and stops after they answer, for the day after "오늘 하루 보지 않기", and once the wedding starts.
+ * 참석 의사 전달: a section with a button that opens the full-screen form, plus a small card popping up
+ * once the guest has scrolled halfway down themselves, whose button opens the same form. The card pops up
+ * at most once a visit (not at all if they already opened the form), and stops after they answer, for the
+ * day after "오늘 하루 보지 않기", and once the wedding starts.
  */
 export function Rsvp() {
   const phase = useWeddingPhase();
-  const [open, setOpen] = useState(false);
-  /** Opened by the scroll popup (offers "오늘 하루 보지 않기") rather than the button. */
-  const [popup, setPopup] = useState(false);
-  /** The form has been opened this visit, one way or the other. */
+  const [view, setView] = useState<"intro" | "form" | null>(null);
+  /** Shown this visit, one way or the other. */
   const offered = useRef(false);
 
-  function show(fromPopup: boolean) {
+  function show(next: "intro" | "form") {
     offered.current = true;
-    setPopup(fromPopup);
-    setOpen(true);
-    // a history entry for the modal, so Android's back button closes it instead of leaving the invitation
+    setView(next);
+    // one history entry while the card or the form is up, so Android's back button closes it instead of
+    // leaving the invitation
     history.pushState({ rsvp: true }, "");
   }
 
   function close() {
-    setOpen(false);
+    setView(null);
     if (history.state?.rsvp) history.back();
   }
 
   useEffect(() => {
-    const onPopState = () => setOpen(false);
+    const onPopState = () => setView(null);
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
@@ -217,7 +214,7 @@ export function Rsvp() {
       // never on top of another sheet or the photo viewer; try again on the next scroll
       if (document.querySelector('[role="dialog"]')) return;
       stop();
-      if (!popupSnoozed()) show(true);
+      if (!popupSnoozed()) show("intro");
     };
     const inputs = ["touchmove", "wheel", "keydown"] as const;
     function stop() {
@@ -231,6 +228,12 @@ export function Rsvp() {
 
   if (phase && phase.kind !== "upcoming" && phase.kind !== "today") return null;
 
+  const closeButton = (
+    <DialogClose className="absolute top-2 right-2 grid size-10 place-items-center text-ink" aria-label="닫기">
+      <X className="size-5" strokeWidth={1.6} />
+    </DialogClose>
+  );
+
   return (
     <Reveal aria-label="참석 의사 전달" className="flex flex-col items-center px-4 py-12">
       <SectionHeading label="RSVP" title="참석 의사 전달" />
@@ -239,38 +242,68 @@ export function Rsvp() {
         <br />
         귀하게 모실 수 있도록 참석 여부를 알려주세요.
       </p>
-      <TemplateButton className="mt-6" onClick={() => show(false)}>
+      <TemplateButton className="mt-6" onClick={() => show("form")}>
         참석 의사 전달하기
       </TemplateButton>
 
-      <Dialog open={open} onOpenChange={(next) => !next && close()}>
+      <Dialog open={view === "intro"} onOpenChange={(next) => !next && close()}>
         <DialogContent
-          data-fullscreen
           showCloseButton={false}
-          className={fullScreenClass}
-          // focus the modal itself, not the close button (a popup that just appeared shouldn't light up a focus ring)
-          onOpenAutoFocus={(e) => {
-            e.preventDefault();
-            (e.currentTarget as HTMLElement).focus();
-          }}
+          className={introClass}
+          onOpenAutoFocus={focusDialog}
+          // the form opening next takes the focus; don't hand it back to the page
+          onCloseAutoFocus={(e) => e.preventDefault()}
         >
+          {closeButton}
+          <DialogTitle className="text-center text-[18px] font-normal">참석 의사 전달</DialogTitle>
+          <DialogDescription className="mt-4 text-center text-[14px] leading-[24px] text-ink-soft">
+            저희의 새로운 시작에 함께해 주시는
+            <br />
+            모든 분께 진심으로 감사드립니다.
+            <br />
+            <br />
+            찾아주시는 분들을 귀하게 모실 수 있도록
+            <br />
+            참석 여부를 미리 알려주시면 감사하겠습니다.
+          </DialogDescription>
+          <ul className="mt-5 flex flex-col gap-1.5 border-t border-dashed border-line-strong pt-5 text-[14px] [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-ink-muted">
+            <li className="flex items-center gap-2">
+              <Heart strokeWidth={1.6} aria-hidden />
+              신랑 {groomName}, 신부 {brideName}
+            </li>
+            <li className="flex items-center gap-2">
+              <CalendarDays strokeWidth={1.6} aria-hidden />
+              {date.fullKo}
+            </li>
+            <li className="flex items-center gap-2">
+              <MapPin strokeWidth={1.6} aria-hidden />
+              {invitation.location.venue} {invitation.location.hall}
+            </li>
+          </ul>
+          <TemplateButton tone="dark" className="mt-7" onClick={() => setView("form")}>
+            참석 의사 전달하기
+          </TemplateButton>
+          <button
+            type="button"
+            onClick={() => {
+              remember(new Date().toDateString());
+              close();
+            }}
+            className="mx-auto mt-3 flex h-10 items-center gap-1.5 px-2 text-[13px] text-ink-muted"
+          >
+            <CircleCheck className="size-4" strokeWidth={1.6} aria-hidden />
+            오늘 하루 보지 않기
+          </button>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={view === "form"} onOpenChange={(next) => !next && close()}>
+        <DialogContent data-fullscreen showCloseButton={false} className={fullScreenClass} onOpenAutoFocus={focusDialog}>
           <header className="relative flex h-14 shrink-0 items-center justify-center border-b border-line">
             <DialogTitle className="text-[17px] font-normal">참석 의사 전달</DialogTitle>
-            <DialogClose className="absolute top-2 right-2 grid size-10 place-items-center text-ink" aria-label="닫기">
-              <X className="size-5" strokeWidth={1.6} />
-            </DialogClose>
+            {closeButton}
           </header>
-          <RsvpForm
-            onSent={close}
-            onSnooze={
-              popup
-                ? () => {
-                    remember(new Date().toDateString());
-                    close();
-                  }
-                : undefined
-            }
-          />
+          <RsvpForm onSent={close} />
         </DialogContent>
       </Dialog>
     </Reveal>
