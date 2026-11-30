@@ -1,5 +1,5 @@
 import { safely } from "@/lib/api";
-import { rpc } from "@/lib/supabase";
+import { addRsvp, type RsvpResponse } from "@/lib/rsvp-store";
 
 const SIDES = ["신랑측", "신부측"];
 const MEALS = ["예정", "안 함", "미정"];
@@ -9,7 +9,7 @@ const MAX_MESSAGE = 300;
 
 /**
  * Saves one 참석 의사 answer. Side, attendance and name are required; party size comes with "참석";
- * meal and message are optional. Responses are read in the Supabase dashboard (wedding.rsvp).
+ * meal and message are optional. The couple reads them on /rsvp.
  */
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
@@ -30,13 +30,13 @@ export async function POST(request: Request) {
   if (message.length > MAX_MESSAGE) return Response.json({ error: `전달 사항은 ${MAX_MESSAGE}자까지 쓸 수 있어요.` }, { status: 400 });
 
   return safely(async () => {
-    await rpc("wedding_rsvp_add", {
-      p_side: side,
-      p_name: name,
-      p_attending: attending,
-      p_party_size: attending ? partySize : null,
-      p_meal: attending && meal ? meal : null,
-      p_message: message || null,
+    await addRsvp({
+      side: side as RsvpResponse["side"],
+      name,
+      attending,
+      partySize: attending ? partySize : null,
+      meal: attending && meal ? (meal as RsvpResponse["meal"]) : null,
+      message: message || null,
     });
     return Response.json({ ok: true }, { status: 201 });
   });
