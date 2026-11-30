@@ -11,6 +11,7 @@ import { Hero } from "@/components/invitation/hero";
 import { Location } from "@/components/invitation/location";
 import { MiniAlbum } from "@/components/invitation/mini-album";
 import { PageEffects } from "@/components/invitation/page-effects";
+import { Rsvp } from "@/components/invitation/rsvp";
 import { Share } from "@/components/invitation/share";
 import { invitation } from "@/config/invitation";
 import { brideName, groomName } from "@/lib/invitation";
@@ -37,6 +38,7 @@ export default function InvitationPage() {
         <Calendar />
         <Gallery title={gallery.title} photos={gallery.photos} initialCount={gallery.initialCount} />
         <Location />
+        <Rsvp />
         <Accounts />
         <Closing />
         {guestbook.enabled ? (

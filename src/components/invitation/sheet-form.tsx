@@ -11,14 +11,21 @@ import {
 } from "react";
 
 /**
- * Shared pieces for the bottom-sheet forms (guestbook, time capsule), tuned for phone keyboards.
+ * Shared pieces for the bottom-sheet forms (guestbook, time capsule) and the full-screen RSVP form,
+ * tuned for phone keyboards.
  *
- * When the keyboard opens, SheetForm docks its drawer right on top of it and shrinks it to the space
- * left, letting the fields scroll while the submit button stays pinned right above the keyboard.
- * Drawers holding a SheetForm set `repositionInputs={false}` so vaul doesn't move them as well.
+ * When the keyboard opens, SheetForm docks its drawer (or full-screen modal) right on top of it and
+ * shrinks it to the space left, letting the fields scroll while the submit button stays pinned right
+ * above the keyboard. Drawers holding a SheetForm set `repositionInputs={false}` so vaul doesn't move them as well.
  */
 
 export const drawerClass = "mx-auto w-full max-w-[430px] bg-paper font-myeongjo tracking-[-0.04em] text-ink";
+/**
+ * A DialogContent covering the whole page column. Give it `data-fullscreen` too: it is anchored to the
+ * bottom rather than centred so SheetForm can dock it on the keyboard the same way as a drawer.
+ */
+export const fullScreenClass =
+  "inset-x-0 top-auto bottom-0 mx-auto flex h-dvh max-h-none w-full max-w-[430px] translate-x-0 translate-y-0 flex-col gap-0 rounded-none bg-paper p-0 font-myeongjo tracking-[-0.04em] text-ink ring-0 duration-200 sm:max-w-[430px] data-open:zoom-in-100 data-open:slide-in-from-bottom-8 data-closed:zoom-out-100 data-closed:slide-out-to-bottom-8";
 /** 16px text: iOS zooms the page into any focused field with smaller text. */
 export const fieldClass = "h-11 rounded-[12px] border-line-strong bg-white/60 text-[16px] shadow-none md:text-[16px]";
 export const textareaClass =
@@ -56,8 +63,9 @@ const TOP_GAP = 24;
 function useKeyboardDock(area: RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const viewport = window.visualViewport;
-    const sheet = area.current?.closest<HTMLElement>("[data-vaul-drawer]");
+    const sheet = area.current?.closest<HTMLElement>("[data-vaul-drawer], [data-fullscreen]");
     if (!viewport || !sheet) return;
+    const fullScreen = sheet.hasAttribute("data-fullscreen");
 
     let frame = 0;
     let lastHeight = viewport.height;
@@ -67,8 +75,8 @@ function useKeyboardDock(area: RefObject<HTMLDivElement | null>) {
         const { height, offsetTop } = viewport;
         // from the bottom of the layout viewport up to the top of the keyboard (0 when it's closed)
         sheet.style.bottom = `${Math.max(0, window.innerHeight - height - offsetTop)}px`;
-        // 80vh is the drawer's own cap
-        sheet.style.maxHeight = `min(80vh, ${height - TOP_GAP}px)`;
+        // a full-screen modal fills what's visible; a drawer keeps its own 80vh cap and a gap on top
+        sheet.style.maxHeight = fullScreen ? `${height}px` : `min(80vh, ${height - TOP_GAP}px)`;
         // the keyboard opened, closed or changed height: keep the field being typed in visible
         if (height !== lastHeight) {
           lastHeight = height;
@@ -130,6 +138,13 @@ export function focusOnEnter(next: string) {
     const target = e.currentTarget.form?.elements.namedItem(next);
     if (target instanceof HTMLElement) target.focus();
   };
+}
+
+/** The keyboard's Enter/"done" key just puts the keyboard away instead of submitting a half-filled form. */
+export function blurOnEnter(e: KeyboardEvent<HTMLInputElement>) {
+  if (e.key !== "Enter" || e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
+  e.preventDefault();
+  e.currentTarget.blur();
 }
 
 /** Drop the keyboard before a sheet closes, so the page doesn't jump while both animate. */
