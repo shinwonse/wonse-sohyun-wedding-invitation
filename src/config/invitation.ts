@@ -142,12 +142,12 @@ export const invitation = {
     groom: {
       father: { name: "신진호" } as Parent,
       mother: { name: "백순금" } as Parent,
-      relation: "아들",
+      relation: "장남",
     },
     bride: {
       father: { name: "박종한" } as Parent,
       mother: { name: "김기주" } as Parent,
-      relation: "딸",
+      relation: "장녀",
     },
   },
 
