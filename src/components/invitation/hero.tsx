@@ -21,6 +21,7 @@ export function Hero() {
       className="artboard overflow-hidden"
       style={{ aspectRatio: "400 / 711", background: theme.heroBackground }}
     >
+      <h1 className="sr-only">{invitation.meta.title}</h1>
       <HeroClock iso={invitation.date} color={theme.heroText} />
 
       <div
@@ -31,7 +32,7 @@ export function Hero() {
           boxShadow: `${u(4)} ${u(4)} ${u(50)} rgb(0 0 0 / 0.2)`,
         }}
       >
-        <Image src={hero.photo} alt={`${groomName}와 ${brideName}`} fill priority sizes="(max-width: 430px) 81vw, 348px" className="object-cover" />
+        <Image src={hero.photo} alt={`${groomName}와 ${brideName}`} fill loading="eager" fetchPriority="high" sizes="(max-width: 430px) 81vw, 348px" className="object-cover" />
       </div>
 
       <div
@@ -49,7 +50,7 @@ export function Hero() {
         <HeroPlayerTitle />
       </p>
       <p
-        className="font-gothic flex items-center justify-center whitespace-nowrap text-[#76706a]"
+        className="font-gothic flex items-center justify-center whitespace-nowrap text-[#574943]"
         style={{ ...box(80, 556, 240, 40), gap: u(5), fontSize: u(15) }}
       >
         <span>{groomName}</span>

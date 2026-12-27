@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { KAKAO_JS_KEY, loadKakaoMaps } from "@/lib/kakao";
 import { cn } from "@/lib/utils";
@@ -17,16 +17,34 @@ export function VenueMap({ lat, lng, name }: { lat: number; lng: number; name: s
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const map = useRef<any>(null);
   const lastTap = useRef(0);
+  const [nearby, setNearby] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
 
+  const syncControls = useEffectEvent(() => {
+    map.current?.setDraggable(unlocked);
+    map.current?.setZoomable(unlocked);
+  });
+
   useEffect(() => {
-    if (!KAKAO_JS_KEY) return;
+    if (!KAKAO_JS_KEY || !el.current) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      setNearby(true);
+    }, { rootMargin: "900px 0px" });
+    observer.observe(el.current);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!nearby) return;
     let cancelled = false;
     loadKakaoMaps()
       .then((maps) => {
         if (!maps || cancelled || !el.current) return;
         const center = new maps.LatLng(lat, lng);
         map.current = new maps.Map(el.current, { center, level: 3, draggable: false, scrollwheel: false });
+        syncControls();
         // A round photo of the two of us as the pin, instead of Kakao's default marker.
         const pin = document.createElement("div");
         pin.className = "venue-pin";
@@ -43,11 +61,10 @@ export function VenueMap({ lat, lng, name }: { lat: number; lng: number; name: s
     return () => {
       cancelled = true;
     };
-  }, [lat, lng, name]);
+  }, [nearby, lat, lng, name]);
 
   useEffect(() => {
-    map.current?.setDraggable(unlocked);
-    map.current?.setZoomable(unlocked);
+    syncControls();
   }, [unlocked]);
 
   const d = 0.0035;

@@ -37,13 +37,13 @@
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
 
-  --font-sans: var(--font-myeongjo), var(--font-batang), serif;
-  --font-myeongjo: var(--font-myeongjo), var(--font-batang), serif;
+  --font-sans: var(--invitation-serif, "AppleMyungjo"), serif;
+  --font-myeongjo: var(--invitation-serif, "AppleMyungjo"), serif;
   --font-gothic: "Pretendard", "Apple SD Gothic Neo", sans-serif;
   --font-inter: var(--font-inter), "Pretendard", sans-serif;
-  --font-label: var(--font-playfair), serif;
-  --font-signature: var(--font-signature), cursive;
-  --font-pen: var(--font-pen), cursive;
+  --font-label: var(--font-playfair, Georgia), serif;
+  --font-signature: var(--invitation-signature, cursive);
+  --font-pen: var(--invitation-pen, cursive);
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -84,7 +84,7 @@
 :root {
   --ink: #41251f;
   --ink-soft: #7b4b42;
-  --ink-muted: #9b766f;
+  --ink-muted: #805d57;
   --ink-accent: #963d2c;
   --paper: #f6f1f0;
   --paper-deep: #efe3e0;
@@ -121,7 +121,7 @@
   html {
     @apply font-sans;
     -webkit-text-size-adjust: 100%;
-    /* no double-tap zoom (pinch zoom is blocked by the viewport meta + ZoomLock) */
+    /* Keep pinch zoom while avoiding double-tap delays on controls. */
     touch-action: manipulation;
   }
   body {

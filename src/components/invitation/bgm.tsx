@@ -175,7 +175,7 @@ export function BgmProvider({ src, title, artist, album, artwork, autoplay = fal
           ref={audio}
           src={src}
           loop
-          preload={autoplay ? "auto" : "metadata"}
+          preload="metadata"
           onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
           onDurationChange={(e) => setDuration(e.currentTarget.duration)}
           onPlay={(e) => {
